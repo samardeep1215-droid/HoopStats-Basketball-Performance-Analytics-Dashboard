@@ -1,13 +1,5 @@
 import { useMemo } from 'react'
-import {
-  ResponsiveContainer,
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-} from 'recharts'
+import PerformanceCharts from './PerformanceCharts'
 import FilterBar from './FilterBar.jsx'
 import KpiCards from './KpiCards.jsx'
 import {
@@ -15,7 +7,6 @@ import {
   filterByPlayer,
   filterBySeason,
   leaderboard,
-  perGameSeries,
   sortByDate,
 } from '../utils/stats.js'
 
@@ -38,8 +29,8 @@ export default function Dashboard({
     () => leaderboard(filterBySeason(games, season)),
     [games, season],
   )
-  const trend = useMemo(() => perGameSeries(scoped), [scoped])
-  const recent = useMemo(() => sortByDate(scoped).slice(-6).reverse(), [scoped])
+  const ordered = useMemo(() => sortByDate(scoped), [scoped])
+  const recent = ordered.slice(-6).reverse()
 
   return (
     <>
@@ -52,67 +43,15 @@ export default function Dashboard({
         onPlayerChange={onPlayerChange}
       />
 
-      <KpiCards agg={agg} label={playerId === 'all' ? 'Team' : 'Player'} />
-
+      {ordered.length ? (
+        <>
+          <KpiCards agg={agg} />
+          <PerformanceCharts games={ordered} agg={agg} />
+        </>
+      ) : (
+        <p>No games match these filters.</p>
+      )}
       <div className="two-col">
-        <section className="card span-2">
-          <h3>Scoring & Playmaking Trend</h3>
-          <p className="card-sub">
-            {playerId === 'all'
-              ? 'Each entry represents one player’s game'
-              : 'Per-game output over the selected season'}
-          </p>
-          {trend.length ? (
-            <ResponsiveContainer width="100%" height={260}>
-              <AreaChart
-                data={trend}
-                margin={{ top: 6, right: 12, left: -18, bottom: 0 }}
-              >
-                <defs>
-                  <linearGradient id="gPoints" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#f97316" stopOpacity={0.5} />
-                    <stop offset="100%" stopColor="#f97316" stopOpacity={0} />
-                  </linearGradient>
-                  <linearGradient id="gAst" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#38bdf8" stopOpacity={0.45} />
-                    <stop offset="100%" stopColor="#38bdf8" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  stroke="#263049"
-                  vertical={false}
-                />
-                <XAxis dataKey="label" tickLine={false} axisLine={false} />
-                <YAxis tickLine={false} axisLine={false} />
-                <Tooltip
-                  labelFormatter={(l, p) =>
-                    p?.[0] ? `${l} · vs ${p[0].payload.opponent}` : l
-                  }
-                />
-                <Area
-                  type="monotone"
-                  dataKey="points"
-                  stroke="#f97316"
-                  strokeWidth={2.5}
-                  fill="url(#gPoints)"
-                  name="Points"
-                />
-                <Area
-                  type="monotone"
-                  dataKey="assists"
-                  stroke="#38bdf8"
-                  strokeWidth={2.5}
-                  fill="url(#gAst)"
-                  name="Assists"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          ) : (
-            <div className="empty">No games match the current filters.</div>
-          )}
-        </section>
-
         <section className="card">
           <h3>Top Scorers {season !== 'all' ? `· ${season}` : ''}</h3>
           <p className="card-sub">Ranked by points per game</p>

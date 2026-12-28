@@ -795,3 +795,92 @@ select {
     gap: 4px;
   }
 }
+
+.performance {
+  margin-bottom: 16px;
+  --bklit-chart-label: #cac6c0;
+}
+.performance .card {
+  container-type: inline-size;
+}
+.metric-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 20px;
+}
+.metric-tabs button {
+  color: #bcbab6;
+  font-size: 13px;
+  border: 1px solid #444;
+  padding: 8px 12px;
+  border-radius: 6px;
+}
+.metric-tabs button[aria-pressed='true'] {
+  color: var(--series);
+  border-color: currentColor;
+}
+.shooting {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 18px;
+  min-height: 260px;
+}
+.ring-label {
+  text-align: center;
+  font: 12px system-ui;
+  color: #c6c4bf;
+}
+.ring-label strong {
+  display: block;
+  font: 26px Anton;
+  color: white;
+}
+.splits {
+  flex: 1;
+  max-width: 260px;
+}
+.splits > div {
+  display: grid;
+  grid-template-columns: 8px 1fr auto;
+  align-items: center;
+  column-gap: 10px;
+  font-size: 14px;
+  padding: 12px 0;
+}
+.splits > div + div {
+  border-top: 1px solid #353535;
+}
+.splits i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.splits small {
+  grid-column: 2;
+  margin-top: 3px;
+  font: 12px monospace;
+}
+@container (max-width:450px) {
+  .shooting {
+    flex-direction: column;
+  }
+  .splits {
+    width: 100%;
+    max-width: none;
+  }
+  .metric-tabs button {
+    padding: 8px 6px;
+    font-size: 12px;
+  }
+}
+.ring-stack {
+  position: relative;
+}
+.ring-label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  pointer-events: none;
+}
