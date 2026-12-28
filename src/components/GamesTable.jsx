@@ -13,6 +13,7 @@ import {
 
 export default function GamesTable({
   games,
+  edit,
   seasons,
   season,
   playerId,
@@ -23,7 +24,9 @@ export default function GamesTable({
 
   const rows = useMemo(
     () =>
-      sortByDate(filterByPlayer(filterBySeason(games, season), playerId)).reverse(),
+      sortByDate(
+        filterByPlayer(filterBySeason(games, season), playerId),
+      ).reverse(),
     [games, season, playerId],
   )
 
@@ -48,6 +51,7 @@ export default function GamesTable({
           <table>
             <thead>
               <tr>
+                <th />
                 <th>Date</th>
                 <th>Player</th>
                 <th>Opp</th>
@@ -69,6 +73,11 @@ export default function GamesTable({
             <tbody>
               {rows.map((g) => (
                 <tr key={g.id ?? `${g.playerId}-${g.date}-${g.opponent}`}>
+                  <td>
+                    <button className="btn" onClick={() => edit(g)}>
+                      Edit
+                    </button>
+                  </td>
                   <td>{g.date}</td>
                   <td>{g.playerName}</td>
                   <td className="pos">{g.opponent}</td>
@@ -88,7 +97,7 @@ export default function GamesTable({
                   <td>
                     {g.ftm}-{g.fta}
                   </td>
-                  <td>{formatPct(shootingPct(g.fgm, g.fga))}</td>
+                  <td>{g.fga ? formatPct(shootingPct(g.fgm, g.fga)) : '—'}</td>
                   <td>{gameScore(g).toFixed(1)}</td>
                   <td>
                     <button
@@ -104,8 +113,8 @@ export default function GamesTable({
               ))}
               {!rows.length && (
                 <tr>
-                  <td colSpan={16} className="empty">
-                    No games logged yet. Head to “Log Game” to add one.
+                  <td colSpan={17} className="empty">
+                    No games match these filters.
                   </td>
                 </tr>
               )}

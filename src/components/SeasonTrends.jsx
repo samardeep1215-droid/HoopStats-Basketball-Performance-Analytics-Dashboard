@@ -22,9 +22,21 @@ const METRICS = [
   { key: 'avgGameScore', label: 'Avg Game Score', suffix: '' },
 ]
 
-const COLORS = ['#f97316', '#38bdf8', '#34d399', '#a78bfa', '#f87171', '#facc15']
+const COLORS = [
+  '#f97316',
+  '#38bdf8',
+  '#34d399',
+  '#a78bfa',
+  '#f87171',
+  '#facc15',
+]
 
-export default function SeasonTrends({ games, players, playerId, onPlayerChange }) {
+export default function SeasonTrends({
+  games,
+  players,
+  playerId,
+  onPlayerChange,
+}) {
   const [metric, setMetric] = useState('ppg')
 
   const seasons = useMemo(
@@ -33,7 +45,8 @@ export default function SeasonTrends({ games, players, playerId, onPlayerChange 
   )
 
   const selectedPlayers = useMemo(
-    () => (playerId === 'all' ? players : players.filter((p) => p.id === playerId)),
+    () =>
+      playerId === 'all' ? players : players.filter((p) => p.id === playerId),
     [players, playerId],
   )
 
@@ -58,7 +71,9 @@ export default function SeasonTrends({ games, players, playerId, onPlayerChange 
           .map((p) => row[p.id])
           .filter((v) => typeof v === 'number')
         row.__team = values.length
-          ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10
+          ? Math.round(
+              (values.reduce((a, b) => a + b, 0) / values.length) * 10,
+            ) / 10
           : null
       })
     }
@@ -77,7 +92,6 @@ export default function SeasonTrends({ games, players, playerId, onPlayerChange 
       <FilterBar
         seasons={seasons}
         season="all"
-        onSeasonChange={() => {}}
         players={players}
         playerId={playerId}
         onPlayerChange={onPlayerChange}
@@ -121,11 +135,17 @@ export default function SeasonTrends({ games, players, playerId, onPlayerChange 
               data={chartData}
               margin={{ top: 8, right: 16, left: -16, bottom: 0 }}
             >
-              <CartesianGrid strokeDasharray="3 3" stroke="#263049" vertical={false} />
+              <CartesianGrid
+                strokeDasharray="3 3"
+                stroke="#263049"
+                vertical={false}
+              />
               <XAxis dataKey="season" tickLine={false} axisLine={false} />
               <YAxis tickLine={false} axisLine={false} />
               <Tooltip
-                formatter={(v) => (v == null ? '—' : `${v}${activeMetric.suffix}`)}
+                formatter={(v) =>
+                  v == null ? '—' : `${v}${activeMetric.suffix}`
+                }
               />
               <Legend />
               {selectedPlayers.map((p, i) => (
@@ -190,9 +210,9 @@ export default function SeasonTrends({ games, players, playerId, onPlayerChange 
                     <td style={{ fontWeight: 800 }}>{r.ppg}</td>
                     <td>{r.rpg}</td>
                     <td>{r.apg}</td>
-                    <td>{r.fgPct}%</td>
-                    <td>{r.fg3Pct}%</td>
-                    <td>{r.tsPct}%</td>
+                    <td>{r.fgPct == null ? '—' : r.fgPct + '%'}</td>
+                    <td>{r.fg3Pct == null ? '—' : r.fg3Pct + '%'}</td>
+                    <td>{r.tsPct == null ? '—' : r.tsPct + '%'}</td>
                     <td>{r.avgGameScore}</td>
                   </tr>
                 ))}

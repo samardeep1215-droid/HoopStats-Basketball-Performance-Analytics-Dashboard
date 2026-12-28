@@ -44,8 +44,7 @@ export const gameScore = (line) => {
   )
 }
 
-export const totalRebounds = (line) =>
-  toNumber(line.oreb) + toNumber(line.dreb)
+export const totalRebounds = (line) => toNumber(line.oreb) + toNumber(line.dreb)
 
 export const round = (value, digits = 2) => {
   if (!Number.isFinite(value)) return 0
@@ -56,8 +55,7 @@ export const round = (value, digits = 2) => {
 export const formatPct = (value, digits = 1) =>
   `${(toNumber(value) * 100).toFixed(digits)}%`
 
-export const formatAvg = (value, digits = 1) =>
-  toNumber(value).toFixed(digits)
+export const formatAvg = (value, digits = 1) => toNumber(value).toFixed(digits)
 
 export const sortByDate = (games) =>
   [...games].sort((a, b) => new Date(a.date) - new Date(b.date))
@@ -68,8 +66,7 @@ export const filterBySeason = (games, season) =>
 export const filterByPlayer = (games, playerId) =>
   playerId === 'all' ? games : games.filter((g) => g.playerId === playerId)
 
-const sum = (games, key) =>
-  games.reduce((acc, g) => acc + toNumber(g[key]), 0)
+const sum = (games, key) => games.reduce((acc, g) => acc + toNumber(g[key]), 0)
 
 export const aggregate = (games) => {
   const totals = {
@@ -89,6 +86,11 @@ export const aggregate = (games) => {
     minutes: sum(games, 'minutes'),
   }
 
+  // A points-only entry has no shooting denominator.
+  const trackedPoints = sum(
+    games.filter((g) => g.fga || g.fta),
+    'points',
+  )
   const gp = totals.games || 1
 
   return {
@@ -104,7 +106,7 @@ export const aggregate = (games) => {
     fg3Pct: shootingPct(totals.fg3m, totals.fg3a),
     ftPct: shootingPct(totals.ftm, totals.fta),
     efgPct: effectiveFieldGoalPct(totals.fgm, totals.fg3m, totals.fga),
-    tsPct: trueShootingPct(totals.points, totals.fga, totals.fta),
+    tsPct: trueShootingPct(trackedPoints, totals.fga, totals.fta),
   }
 }
 
@@ -141,11 +143,12 @@ export const seasonTrendSeries = (games, playerId = 'all') => {
         ppg: round(agg.ppg, 1),
         rpg: round(agg.rpg, 1),
         apg: round(agg.apg, 1),
-        fgPct: round(agg.fgPct * 100, 1),
-        fg3Pct: round(agg.fg3Pct * 100, 1),
-        tsPct: round(agg.tsPct * 100, 1),
+        fgPct: agg.fga ? round(agg.fgPct * 100, 1) : null,
+        fg3Pct: agg.fg3a ? round(agg.fg3Pct * 100, 1) : null,
+        tsPct: agg.fga || agg.fta ? round(agg.tsPct * 100, 1) : null,
         avgGameScore: round(
-          seasonGames.reduce((a, g) => a + gameScore(g), 0) / seasonGames.length,
+          seasonGames.reduce((a, g) => a + gameScore(g), 0) /
+            seasonGames.length,
           1,
         ),
       }

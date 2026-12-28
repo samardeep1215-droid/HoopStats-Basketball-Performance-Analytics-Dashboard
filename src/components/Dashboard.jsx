@@ -39,10 +39,7 @@ export default function Dashboard({
     [games, season],
   )
   const trend = useMemo(() => perGameSeries(scoped), [scoped])
-  const recent = useMemo(
-    () => sortByDate(scoped).slice(-6).reverse(),
-    [scoped],
-  )
+  const recent = useMemo(() => sortByDate(scoped).slice(-6).reverse(), [scoped])
 
   return (
     <>
@@ -62,12 +59,15 @@ export default function Dashboard({
           <h3>Scoring & Playmaking Trend</h3>
           <p className="card-sub">
             {playerId === 'all'
-              ? 'Team output per game across the selected season'
+              ? 'Each entry represents one player’s game'
               : 'Per-game output over the selected season'}
           </p>
           {trend.length ? (
             <ResponsiveContainer width="100%" height={260}>
-              <AreaChart data={trend} margin={{ top: 6, right: 12, left: -18, bottom: 0 }}>
+              <AreaChart
+                data={trend}
+                margin={{ top: 6, right: 12, left: -18, bottom: 0 }}
+              >
                 <defs>
                   <linearGradient id="gPoints" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="#f97316" stopOpacity={0.5} />
@@ -78,7 +78,11 @@ export default function Dashboard({
                     <stop offset="100%" stopColor="#38bdf8" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#263049" vertical={false} />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="#263049"
+                  vertical={false}
+                />
                 <XAxis dataKey="label" tickLine={false} axisLine={false} />
                 <YAxis tickLine={false} axisLine={false} />
                 <Tooltip
@@ -138,7 +142,9 @@ export default function Dashboard({
                     <td style={{ fontWeight: 800 }}>{row.ppg.toFixed(1)}</td>
                     <td>{row.rpg.toFixed(1)}</td>
                     <td>{row.apg.toFixed(1)}</td>
-                    <td>{(row.fgPct * 100).toFixed(1)}%</td>
+                    <td>
+                      {row.fga ? (row.fgPct * 100).toFixed(1) + '%' : '—'}
+                    </td>
                   </tr>
                 ))}
                 {!board.length && (

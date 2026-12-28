@@ -9,21 +9,23 @@ export default function FilterBar({
 }) {
   return (
     <div className="toolbar">
-      <div className="field">
-        <label htmlFor="season-filter">Season</label>
-        <select
-          id="season-filter"
-          value={season}
-          onChange={(e) => onSeasonChange(e.target.value)}
-        >
-          <option value="all">All Seasons</option>
-          {seasons.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
-      </div>
+      {onSeasonChange && (
+        <div className="field">
+          <label htmlFor="season-filter">Season</label>
+          <select
+            id="season-filter"
+            value={season}
+            onChange={(e) => onSeasonChange(e.target.value)}
+          >
+            <option value="all">All Seasons</option>
+            {seasons.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       {showPlayer && (
         <div className="field">

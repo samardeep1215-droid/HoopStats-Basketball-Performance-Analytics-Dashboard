@@ -35,7 +35,9 @@ export default function PlayerComparison({ games, players }) {
   const [bId, setBId] = useState(players[1]?.id ?? '')
 
   const statFor = (playerId) =>
-    aggregate(filterBySeason(games, season).filter((g) => g.playerId === playerId))
+    aggregate(
+      filterBySeason(games, season).filter((g) => g.playerId === playerId),
+    )
 
   const a = useMemo(() => statFor(aId), [games, season, aId])
   const b = useMemo(() => statFor(bId), [games, season, bId])
@@ -44,6 +46,17 @@ export default function PlayerComparison({ games, players }) {
   const playerB = players.find((p) => p.id === bId)
 
   const display = (row, agg) => {
+    if (
+      !agg.games ||
+      (row.pct &&
+        !{
+          fgPct: agg.fga,
+          fg3Pct: agg.fg3a,
+          ftPct: agg.fta,
+          tsPct: agg.fga + agg.fta,
+        }[row.key])
+    )
+      return '—'
     const v = agg[row.key]
     if (row.pct) return `${(v * 100).toFixed(1)}%`
     return v.toFixed(row.digits)
@@ -75,8 +88,12 @@ export default function PlayerComparison({ games, players }) {
       <label htmlFor={id}>Player</label>
       <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
         {players.map((p) => (
-          <option key={p.id} value={p.id}>
-            {p.name} · {p.position}
+          <option
+            key={p.id}
+            value={p.id}
+            disabled={p.id === (id === 'cmp-a' ? bId : aId)}
+          >
+            {p.name}
           </option>
         ))}
       </select>
@@ -115,10 +132,12 @@ export default function PlayerComparison({ games, players }) {
 
           <div className="legend">
             <span>
-              <i className="dot" style={{ background: COLOR_A }} /> {playerA?.name}
+              <i className="dot" style={{ background: COLOR_A }} />{' '}
+              {playerA?.name}
             </span>
             <span>
-              <i className="dot" style={{ background: COLOR_B }} /> {playerB?.name}
+              <i className="dot" style={{ background: COLOR_B }} />{' '}
+              {playerB?.name}
             </span>
           </div>
 
@@ -150,8 +169,12 @@ export default function PlayerComparison({ games, players }) {
           </div>
 
           <div className="badge-row" style={{ marginTop: 18 }}>
-            <span className="pill">{a.games} games · {playerA?.name}</span>
-            <span className="pill">{b.games} games · {playerB?.name}</span>
+            <span className="pill">
+              {a.games} games · {playerA?.name}
+            </span>
+            <span className="pill">
+              {b.games} games · {playerB?.name}
+            </span>
           </div>
         </section>
 
@@ -163,8 +186,15 @@ export default function PlayerComparison({ games, players }) {
           <ResponsiveContainer width="100%" height={340}>
             <RadarChart data={radarData} outerRadius="72%">
               <PolarGrid stroke="#263049" />
-              <PolarAngleAxis dataKey="label" tick={{ fill: '#94a0bd', fontSize: 12 }} />
-              <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
+              <PolarAngleAxis
+                dataKey="label"
+                tick={{ fill: '#94a0bd', fontSize: 12 }}
+              />
+              <PolarRadiusAxis
+                domain={[0, 100]}
+                tick={false}
+                axisLine={false}
+              />
               <Radar
                 name={playerA?.name}
                 dataKey="A"

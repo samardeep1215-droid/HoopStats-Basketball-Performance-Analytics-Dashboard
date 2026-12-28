@@ -20,10 +20,13 @@ export default function KpiCards({ agg, label = 'Player' }) {
       <KPI label="Points / Game" value={agg.ppg.toFixed(1)} sub={sub} />
       <KPI label="Rebounds / Game" value={agg.rpg.toFixed(1)} />
       <KPI label="Assists / Game" value={agg.apg.toFixed(1)} />
-      <KPI label="Field Goal %" value={formatPct(agg.fgPct)} />
-      <KPI label="3-Point %" value={formatPct(agg.fg3Pct)} />
-      <KPI label="Free Throw %" value={formatPct(agg.ftPct)} />
-      <KPI label="True Shooting %" value={formatPct(agg.tsPct)} />
+      <KPI label="Field Goal %" value={agg.fga ? formatPct(agg.fgPct) : '—'} />
+      <KPI label="3-Point %" value={agg.fg3a ? formatPct(agg.fg3Pct) : '—'} />
+      <KPI label="Free Throw %" value={agg.fta ? formatPct(agg.ftPct) : '—'} />
+      <KPI
+        label="True Shooting %"
+        value={agg.fga || agg.fta ? formatPct(agg.tsPct) : '—'}
+      />
     </div>
   )
 }
