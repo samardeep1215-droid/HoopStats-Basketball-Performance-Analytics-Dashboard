@@ -16,15 +16,11 @@ export default function KpiCards({ agg, label = 'Player' }) {
 
   return (
     <div className="grid kpi-grid">
-      <KPI label="Games" value={agg.games} />
       <KPI label="Points / Game" value={agg.ppg.toFixed(1)} sub={sub} />
       <KPI label="Rebounds / Game" value={agg.rpg.toFixed(1)} />
       <KPI label="Assists / Game" value={agg.apg.toFixed(1)} />
-      <KPI label="Field Goal %" value={agg.fga ? formatPct(agg.fgPct) : '—'} />
-      <KPI label="3-Point %" value={agg.fg3a ? formatPct(agg.fg3Pct) : '—'} />
-      <KPI label="Free Throw %" value={agg.fta ? formatPct(agg.ftPct) : '—'} />
       <KPI
-        label="True Shooting %"
+        label="True shooting"
         value={agg.fga || agg.fta ? formatPct(agg.tsPct) : '—'}
       />
     </div>

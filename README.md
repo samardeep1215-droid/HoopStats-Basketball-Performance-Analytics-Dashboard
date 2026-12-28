@@ -37,4 +37,4 @@ npm run build
 npm run preview
 ```
 
-Deploy the generated `dist` directory at the site root. Built with React, Vite and Recharts. Anton is served locally through Fontsource. The hero image was generated for HoopStats.
+Deploy the generated `dist` directory at the site root. Built with React and Vite. [Bklit UI](https://bklit.com/) powers the recent-game bars and shooting rings. Season trends and head-to-head comparisons use Recharts. Anton is served locally through Fontsource. The hero image was generated for HoopStats.
