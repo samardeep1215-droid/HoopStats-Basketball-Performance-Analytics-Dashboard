@@ -1,25 +1,31 @@
-export default function Header({ onReset }) {
+const pages = {
+  home: 'Overview',
+  games: 'Game log',
+  shots: 'Shot chart',
+  trends: 'Trends',
+  compare: 'Compare',
+}
+export default function Header({ tab, go }) {
   return (
-    <header className="header">
-      <div className="brand">
-        <div className="brand-logo" aria-hidden="true">
-          🏀
-        </div>
-        <div>
-          <h1>HoopStats</h1>
-          <p>Basketball Performance Analytics Dashboard</p>
-        </div>
-      </div>
-      <div className="header-actions">
-        <button
-          className="btn ghost"
-          onClick={() => {
-            if (window.confirm('Reset all logged games back to sample data?')) {
-              onReset()
-            }
-          }}
-        >
-          Reset sample data
+    <header>
+      <div className="wrap top">
+        <button className="logo" onClick={() => go('home')}>
+          <img src="/ball.svg" alt="" />
+          HoopStats
+        </button>
+        <nav>
+          {Object.entries(pages).map(([id, name]) => (
+            <button
+              key={id}
+              aria-current={tab === id ? 'page' : undefined}
+              onClick={() => go(id)}
+            >
+              {name}
+            </button>
+          ))}
+        </nav>
+        <button className="action" onClick={() => go('log')}>
+          <span>+</span> Log game
         </button>
       </div>
     </header>

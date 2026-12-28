@@ -1,205 +1,224 @@
-import { useState } from 'react'
-import { useStats } from '../context/StatsProvider.jsx'
+import { useEffect, useState } from 'react'
+import { useStats } from '../context/StatsProvider'
+import { newId, today, stats, split, validate } from '../utils/games'
+import Court from './Court'
 
-const today = () => new Date().toISOString().slice(0, 10)
-
-const emptyForm = (defaultSeason) => ({
-  playerId: '',
-  date: today(),
-  season: defaultSeason || `${new Date().getFullYear()}-${String(
-    (new Date().getFullYear() + 1) % 100,
-  ).padStart(2, '0')}`,
-  opponent: '',
-  minutes: '',
-  points: '',
-  oreb: '',
-  dreb: '',
-  assists: '',
-  steals: '',
-  blocks: '',
-  turnovers: '',
-  fouls: '',
-  fgm: '',
-  fga: '',
-  fg3m: '',
-  fg3a: '',
-  ftm: '',
-  fta: '',
-})
-
-const newId = () =>
-  typeof crypto !== 'undefined' && crypto.randomUUID
-    ? crypto.randomUUID()
-    : `g-${Date.now()}-${Math.random().toString(16).slice(2)}`
-
-export default function GameLogForm({ players, seasons, onGoToLog }) {
-  const { addGame } = useStats()
-  const [form, setForm] = useState(() => emptyForm(seasons[seasons.length - 1]))
-  const [error, setError] = useState('')
-  const [saved, setSaved] = useState(null)
-
-  const update = (key) => (e) =>
-    setForm((prev) => ({ ...prev, [key]: e.target.value }))
-
-  const numberKeys = [
-    ['minutes', 'Minutes'],
-    ['points', 'Points'],
-    ['oreb', 'Off. Rebounds'],
-    ['dreb', 'Def. Rebounds'],
-    ['assists', 'Assists'],
-    ['steals', 'Steals'],
-    ['blocks', 'Blocks'],
-    ['turnovers', 'Turnovers'],
-    ['fouls', 'Fouls'],
-    ['fgm', 'FG Made'],
-    ['fga', 'FG Attempted'],
-    ['fg3m', '3PT Made'],
-    ['fg3a', '3PT Attempted'],
-    ['ftm', 'FT Made'],
-    ['fta', 'FT Attempted'],
-  ]
-
-  const submit = (e) => {
+export default function GameLogForm({
+  players,
+  playerId,
+  seasons,
+  initial,
+  track,
+  onDirty,
+  onCancel,
+  onDone,
+}) {
+  const { saveGame } = useStats()
+  const [form, update] = useState(
+    () =>
+      initial || {
+        playerId: playerId === 'all' ? players.at(-1)?.id || '' : playerId,
+        playerName: '',
+        date: today(),
+        season: seasons.at(-1) || today().slice(0, 4),
+        opponent: '',
+      },
+  )
+  function set(value) {
+    onDirty()
+    update(value)
+  }
+  useEffect(() => {
+    function preventLoss(e) {
+      e.preventDefault()
+      e.returnValue = true
+    }
+    window.addEventListener('beforeunload', preventLoss)
+    return () => window.removeEventListener('beforeunload', preventLoss)
+  }, [])
+  const [mapping, toggle] = useState(track || !!initial?.shots?.length)
+  const [error, warn] = useState('')
+  const fields = mapping
+    ? split(form.shots || [])
+    : Object.fromEntries(
+        ['fgm', 'fga', 'fg3m', 'fg3a'].map((k) => [k, Number(form[k] || 0)]),
+      )
+  const auto = !!(
+    fields.fga ||
+    fields.fgm ||
+    Number(form.fta) ||
+    Number(form.ftm) ||
+    mapping
+  )
+  const points = auto
+    ? 2 * fields.fgm + fields.fg3m + Number(form.ftm || 0)
+    : form.points
+  function bind(k) {
+    return {
+      id: 'f-' + k,
+      value: form[k] ?? '',
+      onChange: (e) =>
+        set({
+          ...form,
+          ...(k === 'playerId' ? { playerName: '' } : {}),
+          [k]: e.target.value,
+        }),
+    }
+  }
+  function switchMode() {
+    if (
+      mapping &&
+      form.shots?.length &&
+      !confirm('Keep the totals and remove shot locations?')
+    )
+      return
+    if (
+      !mapping &&
+      Object.values(fields).some(Boolean) &&
+      !confirm('Replace your field goals with shots from the court?')
+    )
+      return
+    set({
+      ...form,
+      ...(mapping ? fields : split([])),
+      shots: [],
+      points: mapping ? points : '',
+    })
+    toggle(!mapping)
+  }
+  function submit(e) {
     e.preventDefault()
-    setError('')
-    setSaved(null)
-
-    const player = players.find((p) => p.id === form.playerId)
-    if (!player) return setError('Please choose a player.')
-    if (!form.opponent.trim()) return setError('Please enter an opponent.')
-    if (!form.date) return setError('Please choose a game date.')
-
-    const made = Number(form.fgm || 0)
-    const attempted = Number(form.fga || 0)
-    if (attempted > 0 && made > attempted)
-      return setError('Field goals made cannot exceed attempts.')
-    if (Number(form.fg3m || 0) > Number(form.fg3a || 0))
-      return setError('3-pointers made cannot exceed attempts.')
-    if (Number(form.ftm || 0) > Number(form.fta || 0))
-      return setError('Free throws made cannot exceed attempts.')
-
-    const game = {
-      id: newId(),
-      playerId: player.id,
-      playerName: player.name,
-      date: form.date,
+    const name = form.playerName.trim()
+    const player = form.playerId
+      ? players.find((p) => p.id === form.playerId)
+      : players.find((p) => p.name.toLowerCase() === name.toLowerCase())
+    const g = {
+      ...form,
+      id: initial?.id || newId(),
+      playerId: player?.id || newId(),
+      playerName: player?.name || name,
       season: form.season.trim(),
       opponent: form.opponent.trim(),
+      ...fields,
+      points,
     }
-    numberKeys.forEach(([key]) => {
-      game[key] = Number(form[key] || 0)
-    })
-
-    addGame(game)
-    setSaved(`${player.name} · ${game.points} PTS vs ${game.opponent}`)
-    setForm((prev) => ({ ...emptyForm(prev.season), playerId: player.id }))
+    for (const key of Object.keys(stats)) g[key] = Number(g[key] || 0)
+    const message = validate(g)
+    if (message) return warn(message)
+    if (saveGame(g)) onDone()
   }
-
   return (
-    <>
-      <section className="card">
-        <h3>Log a Game</h3>
-        <p className="card-sub">
-          Record a player's performance to update trends, averages, and
-          comparisons.
-        </p>
-
-        <form onSubmit={submit}>
-          <div className="form-grid">
-            <div className="field">
-              <label htmlFor="f-player">Player</label>
-              <select id="f-player" value={form.playerId} onChange={update('playerId')}>
-                <option value="">Select player…</option>
-                {players.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} · {p.position}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="field">
-              <label htmlFor="f-date">Date</label>
-              <input id="f-date" type="date" value={form.date} onChange={update('date')} />
-            </div>
-
-            <div className="field">
-              <label htmlFor="f-season">Season</label>
+    <form className="card logger" onSubmit={submit}>
+      <h3>{initial ? 'Edit game' : 'Log game'}</h3>
+      <div className="form-grid">
+        {players.length > 0 && (
+          <label>
+            Player
+            <select {...bind('playerId')}>
+              {players.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+              <option value="">+ New player</option>
+            </select>
+          </label>
+        )}
+        {!form.playerId && (
+          <label>
+            Player name
+            <input
+              type="text"
+              required
+              placeholder="Your name"
+              maxLength={60}
+              {...bind('playerName')}
+            />
+          </label>
+        )}
+        <label>
+          Opponent
+          <input
+            type="text"
+            required
+            placeholder="Team or pickup group"
+            maxLength={80}
+            {...bind('opponent')}
+          />
+        </label>
+        <label>
+          Date
+          <input type="date" required max={today()} {...bind('date')} />
+        </label>
+        <label>
+          Season
+          <input type="text" required maxLength={32} {...bind('season')} />
+        </label>
+      </div>
+      <div className="options">
+        <h3>Shooting</h3>
+        <button type="button" className="btn" onClick={switchMode}>
+          {mapping ? 'Enter totals instead' : 'Track on court'}
+        </button>
+      </div>
+      <p>
+        {mapping
+          ? 'Choose make or miss, then tap the court for each field goal. Enter free throws below.'
+          : 'FG includes three-pointers. Enter shooting totals to calculate points, or leave shooting blank and enter points directly.'}
+      </p>
+      {mapping && (
+        <Court
+          shots={form.shots || []}
+          onChange={(shots) => set({ ...form, shots })}
+        />
+      )}
+      <div className="form-grid">
+        {[
+          'fgm',
+          'fga',
+          'fg3m',
+          'fg3a',
+          'ftm',
+          'fta',
+          'points',
+          'minutes',
+          'oreb',
+          'dreb',
+          'assists',
+          'steals',
+          'blocks',
+          'turnovers',
+          'fouls',
+        ].map((k) => {
+          const locked = k === 'points' ? auto : mapping && k in fields
+          return (
+            <label key={k}>
+              {stats[k]}
               <input
-                id="f-season"
-                type="text"
-                placeholder="2025-26"
-                value={form.season}
-                onChange={update('season')}
+                type="number"
+                min="0"
+                inputMode="numeric"
+                placeholder="0"
+                {...bind(k)}
+                readOnly={locked}
+                required={k === 'points' && !auto}
+                value={
+                  (locked ? (k === 'points' ? points : fields[k]) : form[k]) ??
+                  ''
+                }
               />
-            </div>
-
-            <div className="field">
-              <label htmlFor="f-opp">Opponent</label>
-              <input
-                id="f-opp"
-                type="text"
-                placeholder="Northside Wolves"
-                value={form.opponent}
-                onChange={update('opponent')}
-              />
-            </div>
-
-            {numberKeys.map(([key, label]) => (
-              <div className="field" key={key}>
-                <label htmlFor={`f-${key}`}>{label}</label>
-                <input
-                  id={`f-${key}`}
-                  type="number"
-                  min="0"
-                  inputMode="numeric"
-                  placeholder="0"
-                  value={form[key]}
-                  onChange={update(key)}
-                />
-              </div>
-            ))}
-          </div>
-
-          {error && (
-            <p style={{ color: 'var(--red)', marginTop: 16, fontSize: 13 }}>
-              {error}
-            </p>
-          )}
-          {saved && (
-            <p style={{ color: 'var(--green)', marginTop: 16, fontSize: 13 }}>
-              Saved: {saved}
-            </p>
-          )}
-
-          <div className="form-actions">
-            <button className="btn primary" type="submit">
-              Save Game
-            </button>
-            <button
-              className="btn ghost"
-              type="button"
-              onClick={() => {
-                setForm(emptyForm(seasons[seasons.length - 1]))
-                setError('')
-                setSaved(null)
-              }}
-            >
-              Clear
-            </button>
-            {onGoToLog && (
-              <button className="btn ghost" type="button" onClick={onGoToLog}>
-                View Game Log →
-              </button>
-            )}
-          </div>
-
-          <p className="hint" style={{ marginTop: 14 }}>
-            Tip: shooting percentages are calculated automatically from
-            made/attempted totals.
-          </p>
-        </form>
-      </section>
-    </>
+            </label>
+          )
+        })}
+      </div>
+      <p>Blank stats count as zero.</p>
+      {error && <p role="alert">{error}</p>}
+      <div className="options">
+        <button className="action">Save game · {points || 0} PTS</button>
+        <button type="button" className="btn" onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+    </form>
   )
 }
